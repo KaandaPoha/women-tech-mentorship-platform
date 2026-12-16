@@ -123,6 +123,20 @@ That URL is the link you send to your teacher, your friends, or your CV.
 
 ---
 
+## Runtime versions
+
+`render.yaml` pins what this project was built and tested on, and the same versions are
+committed as files so a service created by hand gets them too:
+
+| Service | Setting | File |
+| --- | --- | --- |
+| API + frontend | `NODE_VERSION=24.14.1` | `backend/.node-version`, `frontend/.node-version` |
+| ML service | `PYTHON_VERSION=3.13.14` | `ml-service/.python-version` |
+
+The Python pin matters: Render's default for new services is now 3.14, while the recommender is
+verified on Python 3.13 with scikit-learn 1.10, scipy 1.18 and pandas 3.1. If the ML build ever
+fails while installing those three, that is the setting to look at.
+
 ## Things you should know about the free tier
 
 - **A sleeping service wakes slowly.** Render idles a free web service after 15 minutes of no
@@ -157,6 +171,7 @@ too if you are finished with it; the link stops working as soon as the services 
 | `502` from the API | It is waking up or crashed. Open the service's **Logs** in Render. |
 | Login says "session expired" | You re-seeded, so old tokens are invalid. Log in again. |
 | Recommendations are "keyword" instead of ML | The ML service is asleep or still building. Open `https://empowerher-ml.onrender.com/health` once, then reload. |
+| ML build fails installing scikit-learn, scipy or pandas | The Python version is not 3.13. Check `PYTHON_VERSION` on the service and that `ml-service/.python-version` exists in the repo. |
 | Emails never arrive | Expected: `EMAIL_USER` / `EMAIL_PASS` are placeholders. Everything in the app still works. |
 
 ## Optional — your own domain
