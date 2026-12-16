@@ -1,7 +1,59 @@
-# Putting EmpowerHer online (free)
+# EmpowerHer — putting it online
 
-This takes about 20 minutes, needs two free accounts, and ends with a link you can send
-anyone: `https://empowerher-app.onrender.com`.
+There are two ways to get a link you can send people.
+
+| | Option A — from your laptop | Option B — Render |
+| --- | --- | --- |
+| Setup | one command, no accounts | ~20 minutes, two free accounts |
+| Link | new one each run | permanent |
+| Lives while | your laptop is on and the window is open | always |
+| Expires | free tunnel, 60 minutes | never |
+| Good for | showing someone right now | submitting, CV, teacher, portfolio |
+
+---
+
+## Option A — a shareable link in one command
+
+Double-click **`share-link.cmd`** in the project root (or run `./share-link.sh` in Git Bash).
+
+It builds the frontend, starts the API and the ML recommender, opens a public HTTPS tunnel and
+prints the link:
+
+```
+  SHARE THIS LINK:
+
+    https://xxxx-205-254-184-144.free.pinggy.net
+
+  Verified working. Logins (password: password123):
+    Mentor  mentor.demo@womentech.org
+    Learner maya.learner@example.com
+    Admin   admin@womentech.org
+```
+
+Send that link to anyone: it works on any device, no install, no login needed to look around.
+
+How it works: the script builds the frontend with a **relative** API path and lets the Express
+API serve it, so the whole app sits on one origin. That removes CORS from the picture and means
+the link works on any domain the tunnel hands out. The script also downloads the app's
+JavaScript through the tunnel and refuses a link that is too slow to be usable.
+
+Rules for this option:
+
+- **Keep the window open.** Closing it, sleeping the laptop or losing internet takes the link down.
+- **Free tunnels expire after 60 minutes.** Rerun the script for a fresh link; before a demo,
+  start it a minute early and open the link once yourself so it is warm.
+- **MongoDB must be running**, since the data lives on your laptop.
+
+---
+
+## Option B — a permanent link on Render (recommended for submitting)
+
+This takes about 20 minutes, needs two free accounts, and ends with a link that works at any
+time from anywhere, laptop off:
+
+```
+https://empowerher-app.onrender.com
+```
 
 What runs where:
 

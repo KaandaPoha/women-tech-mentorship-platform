@@ -8,6 +8,21 @@ recommender, in-app messaging, a demo wallet/payments ledger, and auto-issued ce
 
 ## Host it online (free)
 
+**Option A — a shareable link in one command.** Double-click **`share-link.cmd`** (or run
+`./share-link.sh` in Git Bash). It builds the frontend, starts the API and the ML service,
+opens a public HTTPS tunnel, checks the link actually serves the app, and prints it:
+
+```
+  SHARE THIS LINK:
+    https://xxxx-205-254-184-144.free.pinggy.net
+```
+
+The API serves the built frontend on the same origin, so there is no CORS setup and the link
+works on any domain. The link lives while that window stays open; a free tunnel expires after
+60 minutes, so rerun the script (a minute before a demo) for a fresh one.
+
+**Option B — a permanent link on Render.**
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/KaandaPoha/women-tech-mentorship-platform)
 
 The button creates the three services from `render.yaml` in one step; you paste your MongoDB
