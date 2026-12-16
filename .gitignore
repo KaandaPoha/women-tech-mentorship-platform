@@ -34,6 +34,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Local sharing session (pids, logs, the last tunnel link)
+.share/
+
 # Python
 __pycache__/
 *.py[cod]
