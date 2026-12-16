@@ -57,6 +57,9 @@ services:
     startCommand: python app.py
     healthCheckPath: /health
     envVars:
+      # Pinned: wheels for scikit-learn, pandas and scipy are reliable here
+      - key: PYTHON_VERSION
+        value: 3.13.5
       # Rank the live mentor corpus in MongoDB instead of the bundled sample file
       - key: BACKEND_URL
         value: https://empowerher-api.onrender.com
@@ -66,7 +69,8 @@ services:
     name: empowerher-app
     runtime: static
     rootDir: frontend
-    buildCommand: npm ci && npm run build
+    # --include=dev keeps Vite available even when the platform sets NODE_ENV=production
+    buildCommand: npm ci --include=dev && npm run build
     staticPublishPath: ./dist
     envVars:
       # Vite bakes this in at build time; constants.js appends /api
