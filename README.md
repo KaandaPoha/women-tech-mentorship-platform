@@ -6,6 +6,14 @@ recommender, in-app messaging, a demo wallet/payments ledger, and auto-issued ce
 > Sharing this project with someone else? Send them **SETUP.md** — it has step-by-step install
 > and run instructions for a fresh computer.
 
+## Host it online (free)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/KaandaPoha/women-tech-mentorship-platform)
+
+The button creates the three services from `render.yaml` in one step; you paste your MongoDB
+Atlas connection string when asked. **DEPLOY.md** walks through the whole thing, including the
+free database, seeding the demo data and sharing the link.
+
 ## Stack
 
 | Part | Tech | Port |

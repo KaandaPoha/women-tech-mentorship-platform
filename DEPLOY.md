@@ -44,8 +44,8 @@ step. The database lives at MongoDB Atlas, because Render does not host MongoDB.
 
 ## Step 2 — Get the code onto GitHub
 
-The project is already pushed to a GitHub repository; if you keep working on it, from the
-project folder:
+The project lives at **https://github.com/KaandaPoha/women-tech-mentorship-platform** (public).
+If you keep working on it, from the project folder:
 
 ```bash
 git add -A
@@ -58,12 +58,11 @@ Render redeploys automatically after a push.
 ## Step 3 — Create the three services on Render
 
 1. Go to https://dashboard.render.com/register and sign up **with GitHub** (no card needed).
-2. **New +** → **Blueprint**.
-3. Pick the `women-tech-mentorship-platform` repository → **Connect**.
-4. Render reads `render.yaml` and lists three services. It asks for one value:
+2. Open this one-click link:
+   **https://render.com/deploy?repo=https://github.com/KaandaPoha/women-tech-mentorship-platform**
+3. Render reads `render.yaml`, lists three services, and asks for one value:
    **`MONGODB_URI`** → paste the Atlas string from Step 1.
-5. **Apply**. The first build takes about 5–8 minutes. The API sleeps until the database
-   answers, so let it finish.
+4. **Apply**. The first build takes about 5–8 minutes.
 
 Your URLs are on each service page, and they follow the names in `render.yaml`:
 
