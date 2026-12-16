@@ -1,0 +1,122 @@
+[
+  {
+    "learner_id": "LEA-001",
+    "name": "Maya Johnson (Learner Test)",
+    "technical_skills": "Python, Pandas, Scikit-learn, Basic PyTorch",
+    "interests": "Natural Language Processing, Large Language Models, Sentiment Analysis, Text Generation",
+    "career_goals": "Transition from Junior Data Analyst to Machine Learning Engineer specializing in NLP and LLMs",
+    "preferred_domains": "Artificial Intelligence & ML",
+    "experience_level": "Beginner / Junior (1 year)",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Resume Review"
+  },
+  {
+    "learner_id": "LEA-002",
+    "name": "Sarah Miller (Learner Test)",
+    "technical_skills": "Python, OpenCV, NumPy, Basic CNNs",
+    "interests": "Computer Vision, Object Detection, Image Segmentation, Edge AI",
+    "career_goals": "Land an entry-level Computer Vision perception engineer role at a robotics or autonomous vehicle startup",
+    "preferred_domains": "Artificial Intelligence & ML",
+    "experience_level": "Entry Level / CS Graduate",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Code Review"
+  },
+  {
+    "learner_id": "LEA-003",
+    "name": "Pooja Patel (Learner Test)",
+    "technical_skills": "Docker, Python, Git, Basic AWS, Linux",
+    "interests": "MLOps, Model Deployment, Automated Pipelines, Kubernetes, SageMaker",
+    "career_goals": "Become an MLOps Engineer bridging data science experiments with reliable production infrastructure",
+    "preferred_domains": "Artificial Intelligence & ML, Cloud Architecture & DevOps",
+    "experience_level": "Junior Software Engineer (1.5 years)",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Architecture Review"
+  },
+  {
+    "learner_id": "LEA-004",
+    "name": "Camille Dubois (Learner Test)",
+    "technical_skills": "JavaScript, React, HTML5, CSS3, Basic Node.js",
+    "interests": "Frontend Architecture, Performance Optimization, Design Systems, TypeScript",
+    "career_goals": "Grow from Junior Frontend Developer to Mid/Senior React Architect building high-performance web applications",
+    "preferred_domains": "Software Engineering",
+    "experience_level": "Junior Developer (2 years)",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Portfolio Review"
+  },
+  {
+    "learner_id": "LEA-005",
+    "name": "Fatima Al-Hassan (Learner Test)",
+    "technical_skills": "Linux, Python, Networking Basics, Wireshark",
+    "interests": "Application Security, Cloud Security, Penetration Testing, Threat Modeling",
+    "career_goals": "Transition from IT support into a Junior Security Analyst or DevSecOps Engineer role",
+    "preferred_domains": "Cybersecurity & InfoSec",
+    "experience_level": "Career Changer / Entry Level",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Career Coaching"
+  },
+  {
+    "learner_id": "LEA-006",
+    "name": "Chloe Rossi (Learner Test)",
+    "technical_skills": "Swift, SwiftUI, Xcode, iOS SDK",
+    "interests": "iOS Development, Mobile UI, App Store Deployment, CoreML",
+    "career_goals": "Launch independent iOS applications and secure a full-time iOS Developer role",
+    "preferred_domains": "Mobile Development",
+    "experience_level": "Self-Taught / Junior",
+    "preferred_mentoring_mode": "1-on-1 Video Call, App Review"
+  },
+  {
+    "learner_id": "LEA-007",
+    "name": "Grace Kim (Learner Test)",
+    "technical_skills": "SQL, Excel, Basic Python, Tableau",
+    "interests": "Product Analytics, A/B Testing, Business Intelligence, Data Storytelling",
+    "career_goals": "Transition from Business Operations to Product Data Analyst",
+    "preferred_domains": "Data Science & Analytics",
+    "experience_level": "Associate / 2 years in non-tech operations",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Resume Review"
+  },
+  {
+    "learner_id": "LEA-008",
+    "name": "Amira Bekele (Learner Test)",
+    "technical_skills": "Figma, User Research, Wireframing, Prototyping",
+    "interests": "Enterprise Product Design, B2B SaaS UX, Design Systems, User Testing",
+    "career_goals": "Transition from visual graphic designer to B2B SaaS UX/Product Designer",
+    "preferred_domains": "UI/UX Design",
+    "experience_level": "Junior Designer (1 year)",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Portfolio Critique"
+  },
+  {
+    "learner_id": "LEA-009",
+    "name": "Elena Popova (Learner Test)",
+    "technical_skills": "Python, SQL, PySpark, Airflow",
+    "interests": "Data Lakehouse, Real-Time Streaming, Kafka, Distributed Data Engineering",
+    "career_goals": "Transition from SQL Developer to Big Data & Streaming Data Platform Engineer",
+    "preferred_domains": "Data Science & Analytics",
+    "experience_level": "Mid-Level Data Analyst (3 years)",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Architecture Walkthrough"
+  },
+  {
+    "learner_id": "LEA-010",
+    "name": "Jessica O'Neill (Learner Test)",
+    "technical_skills": "Linux, Bash, Docker, Basic AWS, Git",
+    "interests": "Site Reliability Engineering, Kubernetes, Terraform, Observability, CI/CD",
+    "career_goals": "Transition from Systems Administrator to Cloud SRE / DevOps Engineer",
+    "preferred_domains": "Cloud Architecture & DevOps",
+    "experience_level": "Sysadmin (3 years)",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Lab Guidance"
+  },
+  {
+    "learner_id": "LEA-011",
+    "name": "Divya Narang (Learner Test)",
+    "technical_skills": "Python, PyTorch, LangChain, Vector Databases",
+    "interests": "Generative AI, Retrieval-Augmented Generation (RAG), AI Agents, Prompt Engineering",
+    "career_goals": "Build enterprise GenAI copilot applications and secure an Applied AI Engineer role",
+    "preferred_domains": "Artificial Intelligence & ML",
+    "experience_level": "Junior Developer (1.5 years)",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Code Review"
+  },
+  {
+    "learner_id": "LEA-012",
+    "name": "Sofia Alvarez (Learner Test)",
+    "technical_skills": "Agile, Jira, User Stories, Product Analytics",
+    "interests": "AI Product Management, Product Strategy, Roadmapping, Customer Discovery",
+    "career_goals": "Transition from Software QA to Associate Product Manager for AI/Data Products",
+    "preferred_domains": "Product Management",
+    "experience_level": "QA Engineer (2 years)",
+    "preferred_mentoring_mode": "1-on-1 Video Call, Mock Interview"
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/__pycache__": true,
+    "**/.venv": true,
+    "**/dist": true,
+    "**/.pytest_cache": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.venv": true,
+    "**/dist": true,
+    "**/package-lock.json": true,
+    "**/__pycache__": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.venv/**": true
+  },
+  "editor.renderWhitespace": "selection",
+  "editor.minimap.enabled": false,
+  "explorer.compactFolders": false,
+  "workbench.editor.enablePreview": false,
+  "python.defaultInterpreterPath": "${workspaceFolder}/ml-service/.venv/Scripts/python.exe"
+}

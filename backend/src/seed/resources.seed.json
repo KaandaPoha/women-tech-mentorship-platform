@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Machine Learning Yearning - Best Practices for Structuring ML Projects",
+    "description": "A comprehensive guide by Andrew Ng on how to prioritize and structure machine learning projects, identify errors, and build real-world AI pipelines.",
+    "type": "book",
+    "url": "https://www.deeplearning.ai/machine-learning-yearning/",
+    "category": "Machine Learning",
+    "difficulty": "intermediate",
+    "tags": ["Machine Learning", "System Design", "Andrew Ng", "AI Strategy"]
+  },
+  {
+    "title": "Designing Data-Intensive Applications",
+    "description": "The definitive handbook for software engineers covering data systems, distributed systems, consensus, partitioning, and replication.",
+    "type": "book",
+    "url": "https://dataintensive.net/",
+    "category": "Data Science",
+    "difficulty": "advanced",
+    "tags": ["Distributed Systems", "Architecture", "Databases", "Scalability"]
+  },
+  {
+    "title": "Full Stack Open - Deep Dive Into Modern Web Development",
+    "description": "Learn React, Redux, Node.js, MongoDB, GraphQL, and TypeScript in one of the most acclaimed open web courses by University of Helsinki.",
+    "type": "course",
+    "url": "https://fullstackopen.com/en/",
+    "category": "Web Development",
+    "difficulty": "beginner",
+    "tags": ["React", "Node.js", "Express", "Full Stack", "TypeScript"]
+  },
+  {
+    "title": "Women in Tech: Negotiating Salary, Promotions, and Leadership Roles",
+    "description": "Actionable strategies, frameworks, and scripts for women navigating career ladders, finding sponsors, and negotiating senior compensation packages.",
+    "type": "article",
+    "url": "https://hbr.org/topic/women-in-leadership",
+    "category": "Leadership",
+    "difficulty": "beginner",
+    "tags": ["Career Growth", "Negotiation", "Leadership", "Mentorship"]
+  },
+  {
+    "title": "Production Kubernetes & Cloud Architecture Playbook",
+    "description": "Practical patterns for container orchestration, zero-downtime deployment, infrastructure as code, and cloud reliability.",
+    "type": "tutorial",
+    "url": "https://kubernetes.io/docs/tutorials/",
+    "category": "Cloud Computing",
+    "difficulty": "intermediate",
+    "tags": ["Kubernetes", "DevOps", "Docker", "Cloud", "SRE"]
+  }
+]

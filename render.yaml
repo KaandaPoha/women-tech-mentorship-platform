@@ -1,0 +1,79 @@
+# Render Blueprint — creates the three services that serve EmpowerHer.
+#
+#   empowerher-app  (static React build)
+#          │  fetches VITE_API_ORIGIN
+#          ▼
+#   empowerher-api  (Node + Express)  ──►  empowerher-ml  (Python recommender)
+#          │                                      │
+#          │                                      └── reads the mentor corpus from the API
+#          ▼
+#   MongoDB Atlas (free cluster — created by you, not by this file)
+#
+# The URLs below follow the service names, which is how Render builds onrender.com
+# addresses. If a name is already taken, change the name here AND update every
+# place that points at it:
+#
+#   rename empowerher-api  ->  ML_SERVICE_URL in the API, BACKEND_URL in the ML service,
+#                              VITE_API_ORIGIN in the frontend
+#   rename empowerher-ml   ->  ML_SERVICE_URL in the API
+#   rename empowerher-app  ->  CLIENT_URL in the API
+#
+# The first URL in CLIENT_URL is what allows the hosted frontend to call the API;
+# the second keeps local development working against the deployed API.
+
+services:
+  # ------------------------------------------------------------- API -------
+  - type: web
+    name: empowerher-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # A fresh signing key is generated for you; tokens from any other install are rejected
+      - key: JWT_SECRET
+        generateValue: true
+      # You will be asked to paste this when the Blueprint is applied
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_URL
+        value: https://empowerher-app.onrender.com,http://localhost:5173
+      - key: ML_SERVICE_URL
+        value: https://empowerher-ml.onrender.com
+
+  # ------------------------------------------------- recommender -----------
+  - type: web
+    name: empowerher-ml
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: ml-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /health
+    envVars:
+      # Rank the live mentor corpus in MongoDB instead of the bundled sample file
+      - key: BACKEND_URL
+        value: https://empowerher-api.onrender.com
+
+  # --------------------------------------------------------- frontend ------
+  - type: web
+    name: empowerher-app
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      # Vite bakes this in at build time; constants.js appends /api
+      - key: VITE_API_ORIGIN
+        value: https://empowerher-api.onrender.com
+    routes:
+      # Client-side routing: unknown paths go to the React router
+      - type: rewrite
+        source: /*
+        destination: /index.html
