@@ -18,9 +18,15 @@ app.use(helmet());
 app.use(cors({
   origin: (origin, callback) => {
     // requests without an Origin header (health checks, curl, mobile apps) pass
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin) {
       return callback(null, true);
     }
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    // Refusing the CORS header is silent in the browser's network tab, so say it
+    // in the log; a blocked origin is almost always a mis-set CLIENT_URL
+    console.warn(`CORS blocked origin ${origin} (allowed: ${allowedOrigins.join(', ')})`);
     return callback(null, false);
   },
   credentials: true,

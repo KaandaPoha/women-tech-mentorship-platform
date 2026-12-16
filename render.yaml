@@ -35,6 +35,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Pinned to the version this project was built and tested on. The
+      # runtime also comes from backend/.node-version in the repo.
+      - key: NODE_VERSION
+        value: 24.14.1
       # A fresh signing key is generated for you; tokens from any other install are rejected
       - key: JWT_SECRET
         generateValue: true
@@ -57,9 +61,11 @@ services:
     startCommand: python app.py
     healthCheckPath: /health
     envVars:
-      # Pinned: wheels for scikit-learn, pandas and scipy are reliable here
+      # Pinned because Render's default for new services is Python 3.14, and this
+      # project is verified on 3.13 (scikit-learn 1.10, scipy 1.18, pandas 3.1).
+      # The runtime also comes from ml-service/.python-version in the repo.
       - key: PYTHON_VERSION
-        value: 3.13.5
+        value: 3.13.14
       # Rank the live mentor corpus in MongoDB instead of the bundled sample file
       - key: BACKEND_URL
         value: https://empowerher-api.onrender.com
@@ -73,7 +79,12 @@ services:
     buildCommand: npm ci --include=dev && npm run build
     staticPublishPath: ./dist
     envVars:
-      # Vite bakes this in at build time; constants.js appends /api
+      # Pinned to the version this project was built and tested on
+      - key: NODE_VERSION
+        value: 24.14.1
+      # Vite bakes this in at build time; constants.js appends /api.
+      # There is no frontend/.env in the repo (.env is gitignored), so this is
+      # the value the hosted build uses.
       - key: VITE_API_ORIGIN
         value: https://empowerher-api.onrender.com
     routes:
