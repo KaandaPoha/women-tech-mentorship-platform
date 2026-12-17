@@ -102,14 +102,14 @@ Two things about that string:
    Leaving `ML_SERVICE_URL` unset is correct — that is the keyword-ranking mode described at the top.
 5. **Deploy**. The first build takes about two minutes; the log ends with a `Ready` line.
 
-## Step 4 — Pin Node 24 and check the link
+## Step 4 — Let it settle, then check the link
 
-Vercel's default runtime is now newer than the one this project was built and tested on, so:
+Vercel's default runtime is now newer than the one this project was built and tested on, so the
+repository pins Node 24 in the root `package.json` (`"engines": { "node": "24.x" }`). Vercel
+honours that over its own default, so there is nothing to click. If you want to be certain the build
+used it, the build log's first lines name the Node version.
 
-1. **Project → Settings → Build and Deployment → Node.js Version → 24.x** → Save.
-2. **Deployments → ⋯ → Redeploy** so the new setting takes effect.
-
-Then open, in this order:
+Open, in this order:
 
 ```
 https://<your-project>.vercel.app/api/health          ->  {"success":true,... "System operational"}
@@ -167,7 +167,7 @@ Edit, commit, push. Vercel rebuilds automatically and the link stays the same. T
 | Recommendations do not mention the ML model | Expected on Vercel — the Python recommender is not deployed, so the API ranks mentors itself. See the note at the top. |
 | Build fails on `npm ci` | The lockfiles must be committed alongside `package.json`. Run `npm install` in `backend` (and `frontend`) locally, commit the lockfiles, push. |
 | Deploy fails mentioning `maxDuration` | The plan does not allow 30-second functions. Delete the `maxDuration` line from `vercel.json`, push, and turn on Fluid compute in **Settings → Functions** if it is offered. |
-| Build log shows a Node version warning | Step 4 — set **Node.js Version** to `24.x` and redeploy. |
+| Build log shows a Node version warning | The root `package.json` pins `24.x`; if it is missing from the deployment, commit it and push. |
 | Emails never arrive | Expected: `EMAIL_USER` / `EMAIL_PASS` are placeholders. Everything in the app works without them. |
 
 ## Optional — your own domain
@@ -188,6 +188,7 @@ per request, and this demo sees far too few to matter.
 | File | What it does |
 | --- | --- |
 | `vercel.json` | install/build commands, static output, `/api/*` → function, SPA rewrite |
+| `package.json` (root) | pins the Node.js version Vercel builds and runs with |
 | `api/[...route].js` | the only Vercel-specific code: one Express app, one database connection |
 | `backend/src/config/db.js` | `connectDB` for a long-lived process, `connectDBOnce` for functions |
 | `backend/src/config/env.js` | reads the environment variables, allows the host's own hostname |

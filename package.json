@@ -1,0 +1,9 @@
+{
+  "name": "empowerher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EmpowerHer — women in tech mentorship platform. The real manifests live in backend/ and frontend/; this file is what pins the Node.js version Vercel builds and runs with.",
+  "engines": {
+    "node": "24.x"
+  }
+}
