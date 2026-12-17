@@ -16,7 +16,7 @@ The database lives at MongoDB Atlas (free), because Vercel does not host databas
 | Part | Where | How |
 | --- | --- | --- |
 | Frontend (React build) | Vercel | static files on Vercel's CDN |
-| API (Node + Express) | Vercel | `api/[...route].js` hands each request to the same Express app |
+| API (Node + Express) | Vercel | `api/index.js` hands each request to the same Express app |
 | Database | MongoDB Atlas | free 512 MB cluster — far more than this demo needs |
 
 **About the Python recommender.** `ml-service` is a long-running Flask service with heavyweight
@@ -33,6 +33,12 @@ dependencies (`installCommand`), builds the frontend (`buildCommand`, output `fr
 that handler its own install command and 30-second limit, because a function in the `api/` folder
 installs its dependencies separately from the build. All of that lives in the repository, which is
 why the settings below need no manual work.
+
+One detail worth knowing, because it decides whether anything works: a file in `api/` answers its own
+name and nothing deeper, so a request for `/api/auth/login` would never reach it. The `rewrites` entry
+`"/api/:path*" → "/api"` sends every path under `/api` to that one function, and Express — which
+already owns the whole `/api` tree — routes it from there. That is Vercel's own recommended shape for
+an Express app: many routes, one function.
 
 The root `package.json` holds nothing but `"engines": { "node": "24.x" }` on purpose — the real
 manifests are `backend/package.json` and `frontend/package.json`. Its only job is to pin the Node.js
@@ -124,9 +130,11 @@ https://<your-project>.vercel.app/api/health          ->  {"success":true,... "S
 https://<your-project>.vercel.app                     ->  the home page
 ```
 
-A `503` with `"Database unavailable"` instead means `MONGODB_URI` is wrong or Atlas still has the
-default IP list — fix it under **Settings → Environment Variables** and hit **Redeploy** (a changed
-variable only reaches deployments made after it).
+A `503` with `"Database unavailable"` means the function ran but could not reach MongoDB. The
+response carries a `detail` field: `SSL alert number 80` or `IP that isn't whitelisted` means Atlas is
+refusing this IP (Step 2 item 4), while a message about `openUri()`/`MONGODB_URI` means the variable
+never arrived — set it under **Settings → Environment Variables** and hit **Redeploy**, since a changed
+variable only reaches deployments made after it.
 
 ## Step 5 — Put the demo data in the database
 
@@ -167,7 +175,9 @@ Edit, commit, push. Vercel rebuilds automatically and the link stays the same. T
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `503`, `"Database unavailable"` | `MONGODB_URI` is missing or wrong, or Atlas network access does not include `0.0.0.0/0`. Fix it in **Settings → Environment Variables**, then **Redeploy**. |
+| `503`, `"Database unavailable"` | Read the `detail` field. `SSL alert number 80` / `IP that isn't whitelisted` = Atlas **Network Access** does not include `0.0.0.0/0` (and this affects your laptop too, not just Vercel). A message about `openUri`/`MONGODB_URI` = the variable is missing in **Settings → Environment Variables**; add it, then **Redeploy**. |
+| Login fails but `/api/health` is fine | The demo accounts are missing: run Step 5 against the same database. |
+| Every `/api/...` path answers `404 The page could not be found` (plain text, not JSON) | The rewrite from `/api/:path*` to `/api` is missing, so Vercel never hands the request to the function. Keep the `rewrites` entry in `vercel.json` and push. |
 | Login says "invalid email or password" | The database has no demo accounts — Step 5 has not run against *this* database. |
 | Blank page at a URL like `/login` | `vercel.json` is missing from the deployment: confirm it is committed to the repository root and push again. |
 | Login says "session expired" / everyone got logged out | You re-seeded, so old tokens no longer match. Log in again. |
@@ -198,7 +208,7 @@ per request, and this demo sees far too few to matter.
 | --- | --- |
 | `vercel.json` | install/build commands, static output, `/api/*` → function, SPA rewrite |
 | `package.json` (root) | pins the Node.js version Vercel builds and runs with |
-| `api/[...route].js` | the only Vercel-specific code: one Express app, one database connection |
+| `api/index.js` | the only Vercel-specific code: one Express app, one database connection, for every `/api` path |
 | `backend/src/config/db.js` | `connectDB` for a long-lived process, `connectDBOnce` for functions |
 | `backend/src/config/env.js` | reads the environment variables, allows the host's own hostname |
 | `frontend/src/utils/constants.js` | a production build calls `/api` on its own origin |

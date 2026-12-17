@@ -9,6 +9,11 @@
  * Nothing here requires a package itself — mongoose is reached through
  * backend/src/config/db.js — so the function only needs backend/node_modules,
  * which is what the install command in vercel.json puts in place.
+ *
+ * One function, not one per path: Vercel addresses files in `api/` by their own
+ * name, and a request for a deeper path (`/api/auth/login`) only arrives here
+ * because vercel.json rewrites `/api/:path*` to `/api`. Everything below that
+ * prefix is routed by Express, which already owns the whole `/api` tree.
  */
 
 const app = require('../backend/src/app');
@@ -33,6 +38,19 @@ const ready = (async () => {
 // request handler below still awaits `ready` and therefore still sees the error.
 ready.catch(() => {});
 
+/**
+ * Express matches the mount paths it was given (`/api/auth`, `/api/health`, …), so
+ * it needs the request path with its prefix. Vercel rewrites `/api/x` to the `/api`
+ * entry point and passes the original path through; if a deployment ever hands over
+ * the stripped path instead, put the prefix back rather than answering every route
+ * with a 404.
+ */
+const withApiPrefix = (url) => {
+  const [pathname, query] = url.split('?');
+  const restored = /^\/api(\/|$)/.test(pathname) ? pathname : `/api${pathname === '/' ? '' : pathname}`;
+  return query ? `${restored}?${query}` : restored;
+};
+
 module.exports = async (req, res) => {
   try {
     await ready;
@@ -45,8 +63,12 @@ module.exports = async (req, res) => {
     res.end(JSON.stringify({
       success: false,
       message: 'Database unavailable. Check MONGODB_URI and the Atlas network access list.',
+      // Enough to tell a missing variable from a rejected password, with any
+      // user:password fragment masked in case the driver echoes the URI.
+      detail: String(err.message).replace(/\/\/[^@/]*@/g, '//***@').slice(0, 200),
     }));
     return;
   }
+  req.url = withApiPrefix(req.url || '/');
   return app(req, res);
 };
