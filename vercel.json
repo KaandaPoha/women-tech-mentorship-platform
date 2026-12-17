@@ -5,8 +5,9 @@
   "buildCommand": "npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
   "functions": {
-    "api/**/*.js": {
+    "api/*.js": {
       "maxDuration": 30,
+      "installCommand": "npm --prefix backend ci --no-audit --no-fund",
       "includeFiles": "ml-service/data/mentors_sample.json"
     }
   },

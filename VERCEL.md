@@ -28,8 +28,16 @@ itself, run everything on the laptop with Option A (`share-link.cmd`), or host `
 Render as in DEPLOY.md and set `ML_SERVICE_URL` on Vercel to that address.
 
 Vercel also reads `vercel.json` from the repository: it installs `backend` and `frontend`
-dependencies, builds the frontend, serves `frontend/dist`, routes `/api/*` to the function and sends
-every other path to the React app. That file is the reason the settings below need no manual work.
+dependencies (`installCommand`), builds the frontend (`buildCommand`, output `frontend/dist`), routes
+`/api/*` to the function and sends every other path to the React app. The `functions` entry gives
+that handler its own install command and 30-second limit, because a function in the `api/` folder
+installs its dependencies separately from the build. All of that lives in the repository, which is
+why the settings below need no manual work.
+
+The root `package.json` holds nothing but `"engines": { "node": "24.x" }` on purpose — the real
+manifests are `backend/package.json` and `frontend/package.json`. Its only job is to pin the Node.js
+version, and since `vercel.json` sets the install and build commands, having a root manifest does not
+make Vercel install or build anything at the root.
 
 ---
 
@@ -166,6 +174,7 @@ Edit, commit, push. Vercel rebuilds automatically and the link stays the same. T
 | First visit is slow, mentor list empty or short | The function is adding the 55 sample mentors to the empty database. Reload once. |
 | Recommendations do not mention the ML model | Expected on Vercel — the Python recommender is not deployed, so the API ranks mentors itself. See the note at the top. |
 | Build fails on `npm ci` | The lockfiles must be committed alongside `package.json`. Run `npm install` in `backend` (and `frontend`) locally, commit the lockfiles, push. |
+| Function errors with `Cannot find module 'express'` / `'mongoose'` | The `functions` entry in `vercel.json` installs the backend's dependencies for the handler; if that entry is edited, keep its `installCommand` pointing at `backend`. |
 | Deploy fails mentioning `maxDuration` | The plan does not allow 30-second functions. Delete the `maxDuration` line from `vercel.json`, push, and turn on Fluid compute in **Settings → Functions** if it is offered. |
 | Build log shows a Node version warning | The root `package.json` pins `24.x`; if it is missing from the deployment, commit it and push. |
 | Emails never arrive | Expected: `EMAIL_USER` / `EMAIL_PASS` are placeholders. Everything in the app works without them. |
