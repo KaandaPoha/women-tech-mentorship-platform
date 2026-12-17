@@ -11,4 +11,36 @@ const connectDB = async () => {
   }
 };
 
-module.exports = connectDB;
+/**
+ * The long-lived-process flavour of connectDB, for serverless hosts.
+ *
+ * Vercel calls the app once per HTTP request, from an instance that is frozen
+ * between requests but not restarted. Opening a connection per request would
+ * exhaust MongoDB's connection limit within a few hundred page views, so the
+ * connection is opened on the first request and the same one is reused; the
+ * promise is cached, so concurrent requests share a single attempt.
+ *
+ * It throws instead of calling process.exit: the instance has to stay alive to
+ * answer with an error, and a failed attempt is cleared from the cache so the
+ * next request can retry rather than being stuck on a rejected promise.
+ */
+let pendingConnection = null;
+
+const connectDBOnce = async () => {
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
+  if (!pendingConnection) {
+    pendingConnection = mongoose
+      .connect(MONGODB_URI, { serverSelectionTimeoutMS: 8000 })
+      .then((conn) => {
+        console.log(`✅ MongoDB connected: ${conn.connection.host}`);
+        return conn;
+      })
+      .catch((error) => {
+        pendingConnection = null;
+        throw error;
+      });
+  }
+  return pendingConnection;
+};
+
+module.exports = { connectDB, connectDBOnce };

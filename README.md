@@ -30,6 +30,13 @@ The button creates the three services from `render.yaml` in one step; you paste 
 Atlas connection string when asked. **DEPLOY.md** walks through the whole thing, including the
 free database, seeding the demo data and sharing the link.
 
+**Option C — a permanent link on Vercel.**
+
+Vercel builds the frontend and runs the API as a function, so one address serves the whole app and
+there is no CORS setup and nothing to keep running. **VERCEL.md** covers the GitHub push, the free
+database, the environment variables and the first deploy. The Python recommender is not part of that
+deployment — the API ranks mentors itself, as the note at the top of VERCEL.md explains.
+
 ## Stack
 
 | Part | Tech | Port |

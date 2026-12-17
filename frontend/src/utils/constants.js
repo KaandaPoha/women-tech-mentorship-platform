@@ -12,8 +12,16 @@ const withScheme = (value) => {
 // VITE_API_ORIGIN is the deployment convenience: a host can hand over the
 // backend's own URL and the /api prefix is added here. VITE_API_BASE_URL still
 // wins when it is set, which is what local development uses.
+//
+// With neither set, a production build falls back to the relative `/api`. That is
+// the right answer on every host where the API serves the build itself (Vercel,
+// the share-link tunnel), because the path resolves against whatever domain the
+// host handed out — no env var to set, nothing to update when the URL changes.
+// `npm run dev` keeps pointing at the API on :5000.
+const defaultBase = import.meta.env.PROD ? '/api' : 'http://localhost:5000/api';
+
 export const API_BASE_URL = configuredBase
-  || (configuredOrigin ? `${withScheme(configuredOrigin)}/api` : 'http://localhost:5000/api');
+  || (configuredOrigin ? `${withScheme(configuredOrigin)}/api` : defaultBase);
 
 export const DOMAINS = [
   'Artificial Intelligence & ML',

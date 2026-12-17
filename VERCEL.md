@@ -1,0 +1,181 @@
+# EmpowerHer — a permanent link on Vercel
+
+Vercel is the shortest route to a link you can send anyone: nothing to keep running, no tunnel that
+expires, no window that has to stay open on your laptop. It builds the React frontend and runs the
+Node API as a *function* — a small piece of code Vercel starts for each request — and the whole app
+ends up on one address:
+
+```
+https://women-tech-mentorship-platform.vercel.app
+```
+
+The database lives at MongoDB Atlas (free), because Vercel does not host databases.
+
+## What runs where
+
+| Part | Where | How |
+| --- | --- | --- |
+| Frontend (React build) | Vercel | static files on Vercel's CDN |
+| API (Node + Express) | Vercel | `api/[...route].js` hands each request to the same Express app |
+| Database | MongoDB Atlas | free 512 MB cluster — far more than this demo needs |
+
+**About the Python recommender.** `ml-service` is a long-running Flask service with heavyweight
+dependencies (scikit-learn, scipy, pandas), which does not fit Vercel's per-request functions, so
+this deployment leaves it out. Nothing breaks: the API already falls back to its own keyword scoring
+when the recommender cannot be reached, so the learner dashboard still shows **Recommended Mentors
+for You** — the same cards, ranked in the database instead of by the model. When you want the model
+itself, run everything on the laptop with Option A (`share-link.cmd`), or host `ml-service` on
+Render as in DEPLOY.md and set `ML_SERVICE_URL` on Vercel to that address.
+
+Vercel also reads `vercel.json` from the repository: it installs `backend` and `frontend`
+dependencies, builds the frontend, serves `frontend/dist`, routes `/api/*` to the function and sends
+every other path to the React app. That file is the reason the settings below need no manual work.
+
+---
+
+## Step 1 — Get the code onto GitHub
+
+The project is already a git repository that points at
+**https://github.com/KaandaPoha/women-tech-mentorship-platform**. After any change, from the project
+folder:
+
+```bash
+git add -A
+git commit -m "Describe what you changed"
+git push
+```
+
+Nothing secret is pushed: `backend/.env` and `frontend/.env` are in `.gitignore` and stay on your
+laptop, which is exactly why the values from Step 3 have to be entered in Vercel instead.
+
+If `git push` asks for a password, GitHub wants a **personal access token** (Settings → Developer
+settings → Personal access tokens → Fine-grained tokens), not your account password. Git for Windows
+usually stores the credential after the first successful push, so this happens once.
+
+## Step 2 — Create the free database (MongoDB Atlas)
+
+Skip this only if you already made the cluster for Render.
+
+1. https://www.mongodb.com/cloud/atlas/register — sign up (no card needed).
+2. **Create** → **M0 / Free** → AWS → the region closest to you, e.g. **Mumbai (ap-south-1)** →
+   **Create Deployment**.
+3. Set a username (`empowerher`) and let it **Autogenerate** the password — **copy it**.
+4. **Network Access** → **Add IP Address** → **Allow access from anywhere** (`0.0.0.0/0`). Vercel's
+   functions have changing addresses, so a fixed list would block them.
+5. **Database** → **Connect** → **Drivers** → copy the string and put your password and a database
+   name into it:
+
+   ```
+   mongodb+srv://empowerher:MyPassword123@cluster0.abcd123.mongodb.net/empowerher?retryWrites=true&w=majority
+   ```
+
+   That one line is the only value you are forced to have for Step 3.
+
+## Step 3 — Import the project into Vercel
+
+1. https://vercel.com/signup → **Continue with GitHub** (free Hobby plan, no card).
+2. https://vercel.com/new → **Import Git Repository** → pick
+   `women-tech-mentorship-platform` → **Import**.
+3. On the **Configure Project** screen, leave everything as it is, except:
+   - **Root Directory**: `./` (the repository root — not `frontend`)
+   - **Framework Preset**: `Other`
+   - **Build and Output Settings**: leave empty, `vercel.json` supplies them
+4. Open **Environment Variables** and add these (only the first is required):
+
+   | Name | Value | Why |
+   | --- | --- | --- |
+   | `MONGODB_URI` | the Atlas line from Step 2 | the database |
+   | `JWT_SECRET` | any long random text, e.g. 40 characters | signs logins; without it a default placeholder is used |
+   | `CLIENT_URL` | your Vercel address, once you know it | optional: the API already allows its own hostname |
+
+   Leaving `ML_SERVICE_URL` unset is correct — that is the keyword-ranking mode described at the top.
+5. **Deploy**. The first build takes about two minutes; the log ends with a `Ready` line.
+
+## Step 4 — Pin Node 24 and check the link
+
+Vercel's default runtime is now newer than the one this project was built and tested on, so:
+
+1. **Project → Settings → Build and Deployment → Node.js Version → 24.x** → Save.
+2. **Deployments → ⋯ → Redeploy** so the new setting takes effect.
+
+Then open, in this order:
+
+```
+https://<your-project>.vercel.app/api/health          ->  {"success":true,... "System operational"}
+https://<your-project>.vercel.app                     ->  the home page
+```
+
+A `503` with `"Database unavailable"` instead means `MONGODB_URI` is wrong or Atlas still has the
+default IP list — fix it under **Settings → Environment Variables** and hit **Redeploy** (a changed
+variable only reaches deployments made after it).
+
+## Step 5 — Put the demo data in the database
+
+Atlas starts empty, and the demo logins on the login page (`admin@womentech.org`,
+`mentor.demo@womentech.org`, `maya.learner@example.com`, password `password123`) exist only after
+the seed script runs once. Run it from your laptop, pointed at Atlas — this is Step 4 of DEPLOY.md,
+repeated here because everything else on this page is useless without it:
+
+1. In `backend/.env`, temporarily set:
+   ```ini
+   MONGODB_URI=mongodb+srv://empowerher:MyPassword123@cluster0.abcd123.mongodb.net/empowerher?retryWrites=true&w=majority
+   ```
+2. In the `backend` folder: `npm run seed` → wait for `Database seeded successfully!`
+   (The script refuses to run with `NODE_ENV=production`, because it clears the collections first.)
+3. **Put `MONGODB_URI` back** to `mongodb://localhost:27017/women-tech-mentorship`, so a later local
+   seed cannot wipe the hosted database.
+
+The 55 sample mentors are different: the API adds them itself on its first request, so they appear
+without any extra step. That first visit takes a few seconds, and a reload shows them.
+
+## Step 6 — Share it
+
+That Vercel address is the link: send it to your teacher, put it on your CV, open it on your phone.
+The login page has one-click buttons for the demo accounts.
+
+Everyone who opens the link shares the same database, and the demo admin password is public in this
+repository, so anyone can change session states. That is fine for a college project — just do not
+put real data in it, and re-run Step 5 whenever you want a clean state.
+
+## Changing something later
+
+Edit, commit, push. Vercel rebuilds automatically and the link stays the same. To watch a deployment:
+**Project → Deployments**.
+
+## If something looks broken
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `503`, `"Database unavailable"` | `MONGODB_URI` is missing or wrong, or Atlas network access does not include `0.0.0.0/0`. Fix it in **Settings → Environment Variables**, then **Redeploy**. |
+| Login says "invalid email or password" | The database has no demo accounts — Step 5 has not run against *this* database. |
+| Blank page at a URL like `/login` | `vercel.json` is missing from the deployment: confirm it is committed to the repository root and push again. |
+| Login says "session expired" / everyone got logged out | You re-seeded, so old tokens no longer match. Log in again. |
+| First visit is slow, mentor list empty or short | The function is adding the 55 sample mentors to the empty database. Reload once. |
+| Recommendations do not mention the ML model | Expected on Vercel — the Python recommender is not deployed, so the API ranks mentors itself. See the note at the top. |
+| Build fails on `npm ci` | The lockfiles must be committed alongside `package.json`. Run `npm install` in `backend` (and `frontend`) locally, commit the lockfiles, push. |
+| Deploy fails mentioning `maxDuration` | The plan does not allow 30-second functions. Delete the `maxDuration` line from `vercel.json`, push, and turn on Fluid compute in **Settings → Functions** if it is offered. |
+| Build log shows a Node version warning | Step 4 — set **Node.js Version** to `24.x` and redeploy. |
+| Emails never arrive | Expected: `EMAIL_USER` / `EMAIL_PASS` are placeholders. Everything in the app works without them. |
+
+## Optional — your own domain
+
+**Project → Settings → Domains → Add**, type your domain, and point the DNS record Vercel shows you
+at your registrar. Then add the new address to `CLIENT_URL` (comma-separated, e.g.
+`https://empowerher.example.com,https://women-tech-mentorship-platform.vercel.app`) and redeploy,
+so the API answers requests from both hosts.
+
+## Taking it down
+
+**Project → Settings → Delete Project** stops the link immediately, and the Atlas cluster can be
+deleted from the Atlas dashboard. While it exists, the free plan costs nothing: functions are billed
+per request, and this demo sees far too few to matter.
+
+## Where the moving parts are
+
+| File | What it does |
+| --- | --- |
+| `vercel.json` | install/build commands, static output, `/api/*` → function, SPA rewrite |
+| `api/[...route].js` | the only Vercel-specific code: one Express app, one database connection |
+| `backend/src/config/db.js` | `connectDB` for a long-lived process, `connectDBOnce` for functions |
+| `backend/src/config/env.js` | reads the environment variables, allows the host's own hostname |
+| `frontend/src/utils/constants.js` | a production build calls `/api` on its own origin |

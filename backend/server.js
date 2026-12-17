@@ -1,6 +1,6 @@
 const app = require('./src/app');
 const { PORT, ML_SERVICE_URL } = require('./src/config/env');
-const connectDB = require('./src/config/db');
+const { connectDB } = require('./src/config/db');
 const { syncSampleMentors } = require('./src/seed/syncSampleMentors');
 
 /**

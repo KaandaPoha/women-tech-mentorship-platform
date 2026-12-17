@@ -1,14 +1,18 @@
 # EmpowerHer — putting it online
 
-There are two ways to get a link you can send people.
+There are three ways to get a link you can send people.
 
-| | Option A — from your laptop | Option B — Render |
-| --- | --- | --- |
-| Setup | one command, no accounts | ~20 minutes, two free accounts |
-| Link | new one each run | permanent |
-| Lives while | your laptop is on and the window is open | always |
-| Expires | free tunnel, 60 minutes | never |
-| Good for | showing someone right now | submitting, CV, teacher, portfolio |
+| | Option A — from your laptop | Option B — Render | Option C — Vercel |
+| --- | --- | --- | --- |
+| Setup | one command, no accounts | ~20 minutes, two free accounts | ~20 minutes, two free accounts |
+| Link | new one each run | permanent | permanent |
+| Lives while | your laptop is on and the window is open | always | always |
+| Expires | free tunnel, 60 minutes | never | never |
+| Runs the ML recommender | yes | yes | no — the API ranks mentors itself |
+| Good for | showing someone right now | submitting, CV, teacher, portfolio | the same, with a shorter path |
+
+This file covers Options A and B. Option C needs no blueprint file — its settings live in Vercel's
+own dashboard — so it is written up separately in **VERCEL.md**.
 
 ---
 

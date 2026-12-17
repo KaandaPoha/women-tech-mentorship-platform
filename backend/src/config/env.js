@@ -11,7 +11,19 @@ const withScheme = (value) => {
   return `${/^(localhost|127\.0\.0\.1)/i.test(value) ? 'http' : 'https'}://${value}`;
 };
 
-const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+// A host hands the app its own public hostname (Vercel sets VERCEL_URL and
+// VERCEL_PROJECT_PRODUCTION_URL, Render sets RENDER_EXTERNAL_HOSTNAME). When the
+// frontend is served from that same host — the single-origin deployment both
+// hosts use — the browser sends it as the Origin header, so allow it without
+// anyone having to configure CLIENT_URL first. The three values are checked in
+// order and only the ones that exist are used.
+const ownHostOrigins = [
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  process.env.VERCEL_URL,
+  process.env.RENDER_EXTERNAL_HOSTNAME,
+].filter(Boolean);
+
+const clientUrl = [process.env.CLIENT_URL || 'http://localhost:5173', ...ownHostOrigins].join(',');
 const mlServiceUrl = process.env.ML_SERVICE_URL || 'http://localhost:8000';
 
 module.exports = {
