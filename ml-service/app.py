@@ -20,8 +20,17 @@ DATA_PATH = os.path.join(BASE_DIR, "data", "mentors_sample.json")
 
 # The backend owns the live mentor corpus. BACKEND_CORPUS_URL names that endpoint
 # outright; BACKEND_URL is the shorter form a host can supply (the deployment
-# passes the API service's own URL), and the path is appended here.
-BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:5000").rstrip("/")
+# passes the API service's own URL), and the path is appended here. A bare
+# hostname is accepted too: https for a real host, http for localhost.
+def _as_url(value: str) -> str:
+    value = value.strip().rstrip("/")
+    if value and not value.startswith(("http://", "https://")):
+        scheme = "http://" if value.startswith(("localhost", "127.0.0.1")) else "https://"
+        value = scheme + value
+    return value
+
+
+BACKEND_URL = _as_url(os.environ.get("BACKEND_URL", "http://localhost:5000"))
 BACKEND_CORPUS_URL = os.environ.get(
     "BACKEND_CORPUS_URL",
     f"{BACKEND_URL}/api/mentors/ml-corpus"

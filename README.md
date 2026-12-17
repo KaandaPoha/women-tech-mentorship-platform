@@ -9,8 +9,9 @@ recommender, in-app messaging, a demo wallet/payments ledger, and auto-issued ce
 ## Host it online (free)
 
 **Option A — a shareable link in one command.** Double-click **`share-link.cmd`** (or run
-`./share-link.sh` in Git Bash). It builds the frontend, starts the API and the ML service,
-opens a public HTTPS tunnel, checks the link actually serves the app, and prints it:
+`./share-link.sh` in Git Bash). It builds the frontend, starts the API and the ML service, loads
+the demo data if the database is empty, opens a public HTTPS tunnel, checks the link actually
+serves the app, and prints it:
 
 ```
   SHARE THIS LINK:

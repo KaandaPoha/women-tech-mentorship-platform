@@ -8,12 +8,31 @@
 # What it does, in order:
 #   1. builds the frontend so the API can serve it (one origin, no CORS)
 #   2. starts the API on port 5000 and the ML recommender on 8000
-#   3. opens a fast public HTTPS tunnel and prints the link to send people
+#   3. loads the demo data if the database is empty, so the link is worth opening
+#   4. opens a fast public HTTPS tunnel and prints the link to send people
+#
+# Options:
+#   --seed      reload the demo data even if the database already has mentors
+#               (this clears the configured database — only for a demo database)
+#   --no-seed   never touch the database
 #
 # Keep this window open while you are sharing: closing it, sleeping the laptop
 # or losing the internet takes the link down. Run the script again for a new one.
 
 set -u
+
+SEED_MODE=auto
+for arg in "$@"; do
+  case "$arg" in
+    --seed)    SEED_MODE=always ;;
+    --no-seed) SEED_MODE=never ;;
+    -h|--help)
+      printf 'Usage: %s [--seed | --no-seed]\n' "$(basename "$0")"
+      exit 0
+      ;;
+    *) printf 'Unknown option: %s (try --help)\n' "$arg"; exit 2 ;;
+  esac
+done
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 SHARE_DIR="$ROOT/.share"
@@ -45,10 +64,14 @@ command -v ssh  >/dev/null 2>&1 || die "ssh is not available. Use Git Bash (it i
 
 # --- frontend build --------------------------------------------------------
 say ""
-say "1/3  Frontend"
-if [ ! -f "$ROOT/frontend/node_modules/.bin/vite" ] && [ ! -d "$ROOT/frontend/node_modules" ]; then
+say "1/4  Frontend"
+# npm install is skipped only when the build tool itself is present: a
+# node_modules folder can exist while a dependency inside it is missing, and
+# checking the folder alone would then fail at build time.
+if [ ! -x "$ROOT/frontend/node_modules/.bin/vite" ] && [ ! -f "$ROOT/frontend/node_modules/.bin/vite" ]; then
   say "     installing dependencies (first run only, needs internet)..."
-  ( cd "$ROOT/frontend" && npm install --no-audit --no-fund >/dev/null 2>&1 ) || die "npm install failed in frontend."
+  ( cd "$ROOT/frontend" && npm install --no-audit --no-fund >/dev/null 2>&1 ) \
+    || die "npm install failed in frontend. Run 'npm install' in the frontend folder to see why."
 fi
 say "     building (API URL is relative, so the link works on any domain)..."
 ( cd "$ROOT/frontend" && MSYS_NO_PATHCONV=1 VITE_API_BASE_URL="/api" npm run build >"$SHARE_DIR/build.log" 2>&1 ) \
@@ -57,14 +80,16 @@ ok "built to frontend/dist"
 
 # --- API -------------------------------------------------------------------
 say ""
-say "2/3  Servers"
+say "2/4  Servers"
 if port_answer "$API_PORT" "/api/health"; then
   ok "API already running on port $API_PORT — reusing it"
   BACKEND_STARTED=0
 else
-  [ -d "$ROOT/backend/node_modules" ] || {
+  # same reasoning as the frontend: check for a dependency, not the folder
+  [ -d "$ROOT/backend/node_modules/express" ] || {
     say "     installing backend dependencies (first run only)..."
-    ( cd "$ROOT/backend" && npm install --no-audit --no-fund >/dev/null 2>&1 ) || die "npm install failed in backend."
+    ( cd "$ROOT/backend" && npm install --no-audit --no-fund >/dev/null 2>&1 ) \
+      || die "npm install failed in backend. Run 'npm install' in the backend folder to see why."
   }
   ( cd "$ROOT/backend" && nohup node server.js >"$LOG_BACKEND" 2>&1 & echo $! >"$SHARE_DIR/backend.pid" )
   BACKEND_STARTED=1
@@ -98,6 +123,37 @@ else
   warn "ML virtualenv not found — skipping the recommender (keyword matching still works)"
 fi
 
+# --- demo data -------------------------------------------------------------
+# A fresh machine has an empty database, and a mentor list with nothing in it is
+# not worth sharing a link to. Nothing is deleted here unless the database is
+# already empty, which is where the demo data belongs anyway.
+say ""
+say "3/4  Demo data"
+
+mentor_total() { # how many mentors the API can see, or empty when unknown
+  curl -s -m 10 "http://localhost:$API_PORT/api/mentors?limit=1" 2>/dev/null \
+    | grep -o '"total":[0-9]*' | head -1 | grep -o '[0-9]*'
+}
+
+TOTAL=$(mentor_total)
+if [ "$SEED_MODE" = "never" ]; then
+  ok "skipped (--no-seed)"
+elif [ "$SEED_MODE" = "always" ]; then
+  say "     reloading the demo data (--seed, this clears the configured database)..."
+  ( cd "$ROOT/backend" && npm run seed >"$SHARE_DIR/seed.log" 2>&1 ) \
+    && ok "demo data loaded" \
+    || { tail -10 "$SHARE_DIR/seed.log"; warn "seeding failed — the link will still work, but with whatever data is there"; }
+elif [ -z "$TOTAL" ]; then
+  warn "could not read the mentor count; leaving the database alone"
+elif [ "$TOTAL" = "0" ]; then
+  say "     the database is empty, so the demo data is being loaded..."
+  ( cd "$ROOT/backend" && npm run seed >"$SHARE_DIR/seed.log" 2>&1 ) \
+    && ok "demo data loaded ($(mentor_total) mentors)" \
+    || { tail -10 "$SHARE_DIR/seed.log"; warn "seeding failed — the link will still work, but with an empty mentor list"; }
+else
+  ok "$TOTAL mentors already present — left untouched (use --seed to reload)"
+fi
+
 # --- tunnel ----------------------------------------------------------------
 # Two providers are tried, both without an account:
 #   1. Pinggy         — fast (~2 s for the app bundle); free tunnels last 60 min
@@ -123,8 +179,10 @@ bundle_seconds() { # bundle_seconds <url>  -> prints seconds, or 999 when unusab
 
 open_tunnel() { # open_tunnel <provider>
   # Launched with the shell's own & so the pid is a child of this script and can
-  # be waited on. Output goes straight to the log file: reading it through a pipe
-  # would make $! point at the pipe's last stage instead of ssh.
+  # be waited on. Output goes straight to that provider's log file: reading it
+  # through a pipe would make $! point at the pipe's last stage instead of ssh,
+  # and one log per provider means a failed attempt leaves a readable trace
+  # instead of being overwritten by the next one.
   case "$1" in
     pinggy)
       ssh -p 443 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 \
@@ -142,72 +200,84 @@ open_tunnel() { # open_tunnel <provider>
 }
 
 say ""
-say "3/3  Public link"
+say "4/4  Public link"
 
 URL=""
 PROVIDER=""
+VERIFIED=0
+FAILED_ATTEMPTS=""
 
 for PROVIDER_TRY in pinggy localhostrun; do
   say "     opening a tunnel via $PROVIDER_TRY..."
+  # every attempt starts from a clean slate: its own pid, its own log
+  TUNNEL_PID=""
+  LOG_TUNNEL="$SHARE_DIR/tunnel-$PROVIDER_TRY.log"
   rm -f "$LOG_TUNNEL"
   open_tunnel "$PROVIDER_TRY"
 
+  ATTEMPT_URL=""
   for _ in $(seq 1 25); do
     if [ "$PROVIDER_TRY" = "pinggy" ]; then
-      URL=$(tunnel_url_pinggy "$LOG_TUNNEL")
+      ATTEMPT_URL=$(tunnel_url_pinggy "$LOG_TUNNEL")
     else
-      URL=$(tunnel_url_lhr "$LOG_TUNNEL")
+      ATTEMPT_URL=$(tunnel_url_lhr "$LOG_TUNNEL")
     fi
-    [ -n "$URL" ] && break
+    [ -n "$ATTEMPT_URL" ] && break
     sleep 2
   done
 
-  if [ -z "$URL" ]; then
-    warn "no link appeared; moving on"
-    kill "$TUNNEL_PID" 2>/dev/null
+  if [ -z "$ATTEMPT_URL" ]; then
+    warn "$PROVIDER_TRY did not give a link; its log is $LOG_TUNNEL"
+    FAILED_ATTEMPTS="$FAILED_ATTEMPTS $PROVIDER_TRY"
+    [ -n "$TUNNEL_PID" ] && kill "$TUNNEL_PID" 2>/dev/null
     continue
   fi
 
-  say "     link is $URL — waiting for it to answer..."
+  say "     link is $ATTEMPT_URL — waiting for it to answer..."
   READY=0
   for _ in $(seq 1 12); do
-    if curl -s -m 20 "$URL/api/health" 2>/dev/null | grep -q '"status":"healthy"'; then
+    if curl -s -m 20 "$ATTEMPT_URL/api/health" 2>/dev/null | grep -q '"status":"healthy"'; then
       READY=1; break
     fi
     sleep 4
   done
 
   if [ "$READY" != "1" ]; then
-    warn "$URL did not answer a health check; trying the other provider"
-    kill "$TUNNEL_PID" 2>/dev/null
-    URL=""
+    warn "$ATTEMPT_URL did not answer a health check; trying the other provider"
+    FAILED_ATTEMPTS="$FAILED_ATTEMPTS $PROVIDER_TRY"
+    [ -n "$TUNNEL_PID" ] && kill "$TUNNEL_PID" 2>/dev/null
     continue
   fi
 
-  SECONDS_TAKEN=$(bundle_seconds "$URL")
+  SECONDS_TAKEN=$(bundle_seconds "$ATTEMPT_URL")
   if [ "$SECONDS_TAKEN" = "999" ]; then
-    warn "the app bundle did not download; trying the other provider"
-    kill "$TUNNEL_PID" 2>/dev/null
-    URL=""
+    warn "the app bundle did not download through $ATTEMPT_URL; trying the other provider"
+    FAILED_ATTEMPTS="$FAILED_ATTEMPTS $PROVIDER_TRY"
+    [ -n "$TUNNEL_PID" ] && kill "$TUNNEL_PID" 2>/dev/null
     continue
   fi
-  say "     app bundle downloaded in ${SECONDS_TAKEN}s"
 
   if awk "BEGIN { exit !($SECONDS_TAKEN > 30) }" 2>/dev/null; then
     warn "this tunnel is too slow (${SECONDS_TAKEN}s for one file); trying the other provider"
-    kill "$TUNNEL_PID" 2>/dev/null
-    URL=""
+    FAILED_ATTEMPTS="$FAILED_ATTEMPTS $PROVIDER_TRY"
+    [ -n "$TUNNEL_PID" ] && kill "$TUNNEL_PID" 2>/dev/null
     continue
   fi
 
-  VERIFIED=1
+  say "     app bundle downloaded in ${SECONDS_TAKEN}s"
+  URL="$ATTEMPT_URL"
   PROVIDER="$PROVIDER_TRY"
+  VERIFIED=1
   break
 done
 
-if [ -z "$URL" ] || [ "${VERIFIED:-0}" != "1" ]; then
-  warn "tunnel log, last lines:"
-  sed 's/\x1b\[[0-9;]*m//g' "$LOG_TUNNEL" 2>/dev/null | tail -5
+if [ "$VERIFIED" != "1" ]; then
+  warn "tunnels that did not work:${FAILED_ATTEMPTS:- none}"
+  for _log in "$SHARE_DIR"/tunnel-*.log; do
+    [ -f "$_log" ] || continue
+    warn "last lines of $(basename "$_log"):"
+    sed 's/\x1b\[[0-9;]*m//g' "$_log" 2>/dev/null | tail -3
+  done
   die "Could not open a working tunnel. Check the internet connection and run this again."
 fi
 

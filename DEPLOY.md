@@ -16,8 +16,8 @@ There are two ways to get a link you can send people.
 
 Double-click **`share-link.cmd`** in the project root (or run `./share-link.sh` in Git Bash).
 
-It builds the frontend, starts the API and the ML recommender, opens a public HTTPS tunnel and
-prints the link:
+It builds the frontend, starts the API and the ML recommender, loads the demo data if the
+database is empty, opens a public HTTPS tunnel and prints the link:
 
 ```
   SHARE THIS LINK:
@@ -37,12 +37,20 @@ API serve it, so the whole app sits on one origin. That removes CORS from the pi
 the link works on any domain the tunnel hands out. The script also downloads the app's
 JavaScript through the tunnel and refuses a link that is too slow to be usable.
 
+Options: `share-link.cmd --seed` reloads the demo data even if the database already has some
+(this clears the configured database, so only for a demo database), and `--no-seed` never
+touches it. With no option, it only loads the demo data when the database is empty. A link with
+an empty mentor list is not worth sending, so the default is to fill an empty database.
+
 Rules for this option:
 
 - **Keep the window open.** Closing it, sleeping the laptop or losing internet takes the link down.
 - **Free tunnels expire after 60 minutes.** Rerun the script for a fresh link; before a demo,
   start it a minute early and open the link once yourself so it is warm.
 - **MongoDB must be running**, since the data lives on your laptop.
+- **Git Bash is required** if you use `share-link.cmd` (it comes with Git for Windows). If it is
+  not found, the script says so and tells you what to install, or run `bash share-link.sh` from
+  any shell that has bash, ssh and curl.
 
 ---
 
@@ -54,6 +62,10 @@ time from anywhere, laptop off:
 ```
 https://empowerher-app.onrender.com
 ```
+
+(That is the address this project expects, from the service name in `render.yaml`. Render appends
+a suffix if a name is already taken, so **treat the URL on the service page as the real one** —
+the section "If Render says a name is taken" below says what to update if it differs.)
 
 What runs where:
 
@@ -129,14 +141,19 @@ Check the API first: open `https://empowerher-api.onrender.com/api/health`. It s
 
 ### If Render says a name is taken
 
-Service names are unique across all of Render. Rename the service in `render.yaml`, push, and
-update the URLs that point at it:
+Service names are unique across all of Render. Render then appends a suffix, which changes that
+service's URL and breaks the references to it. Either way the fix is the same: rename it in
+`render.yaml`, push, and update the values that point at it.
 
 | Renamed | Also update |
 | --- | --- |
 | `empowerher-api` | `ML_SERVICE_URL` (API), `BACKEND_URL` (ML), `VITE_API_ORIGIN` (frontend) |
 | `empowerher-ml` | `ML_SERVICE_URL` (API) |
 | `empowerher-app` | `CLIENT_URL` (API) |
+
+A hostname may be given with or without `https://` in all three settings — the app adds the
+scheme (https for a real host, http for localhost), so you can paste exactly what the service
+page shows.
 
 ## Step 4 — Put the demo data in the database
 
@@ -218,7 +235,7 @@ too if you are finished with it; the link stops working as soon as the services 
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Page loads, spinner forever, console shows CORS error | `CLIENT_URL` on the API does not match the frontend URL. Edit it in the Render dashboard and let the service restart. |
+| Page loads, spinner forever, console shows CORS error | `CLIENT_URL` on the API does not match the frontend URL. The API's log prints `CORS blocked origin <the one you actually used>`, so set exactly that value. Edit it in the Render dashboard and let the service restart. |
 | Blank page at a URL like `/login` | A rewrite rule is missing. `render.yaml` includes `/* → /index.html`; re-apply the Blueprint. |
 | `502` from the API | It is waking up or crashed. Open the service's **Logs** in Render. |
 | Login says "session expired" | You re-seeded, so old tokens are invalid. Log in again. |

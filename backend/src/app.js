@@ -12,8 +12,9 @@ const ApiResponse = require('./utils/apiResponse');
 const app = express();
 
 // CLIENT_URL may name several origins, comma-separated, so a deployment can
-// allow its own frontend URL alongside localhost during setup
-const allowedOrigins = CLIENT_URL.split(',').map((origin) => origin.trim()).filter(Boolean);
+// allow its own frontend URL alongside localhost during setup. Splitting and
+// scheme normalisation live in config/env.js.
+const allowedOrigins = CLIENT_URL.split(',');
 
 // Security and utility middleware. Mentor avatars come from ui-avatars.com and the
 // fonts from Google, so images and styles must be allowed over https — the
