@@ -60,7 +60,21 @@ const seedData = async () => {
       process.exit(1);
     }
 
-    await connectDB();
+    const conn = await connectDB();
+
+    // Atlas' own Connect dialog hands you a string with no database name in it, and
+    // MongoDB then reads and writes the database called "test" — which on a shared
+    // cluster may already hold another project's data. Refuse rather than clear it.
+    const databaseName = conn.connection.name;
+    if (databaseName === 'test') {
+      console.error(
+        'Refusing to seed the default "test" database: the connection string names no database.\n' +
+          'Add one before the "?" — for example .../empowerher?retryWrites=true&w=majority — and run again.'
+      );
+      process.exit(1);
+    }
+
+    console.log(`Target database: ${databaseName} on ${conn.connection.host}`);
     console.log(
       'Clearing existing collections in this database (users, mentors, bookings, wallets, chats, certificates)...'
     );

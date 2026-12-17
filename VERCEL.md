@@ -59,7 +59,8 @@ Skip this only if you already made the cluster for Render.
 1. https://www.mongodb.com/cloud/atlas/register — sign up (no card needed).
 2. **Create** → **M0 / Free** → AWS → the region closest to you, e.g. **Mumbai (ap-south-1)** →
    **Create Deployment**.
-3. Set a username (`empowerher`) and let it **Autogenerate** the password — **copy it**.
+3. **Database Access** → create a user (`empowerher`) and let it **Autogenerate** the password —
+   **copy it**, you need it in the next step.
 4. **Network Access** → **Add IP Address** → **Allow access from anywhere** (`0.0.0.0/0`). Vercel's
    functions have changing addresses, so a fixed list would block them.
 5. **Database** → **Connect** → **Drivers** → copy the string and put your password and a database
@@ -70,6 +71,16 @@ Skip this only if you already made the cluster for Render.
    ```
 
    That one line is the only value you are forced to have for Step 3.
+
+Two things about that string:
+
+- **Name the database** (`/empowerher`, between the host and the `?`). Atlas' dialog leaves it out,
+  and MongoDB then uses the database called `test` — which may already belong to another project,
+  since one free cluster can hold several. `npm run seed` refuses to run at all if the name is
+  missing, so this cannot be got wrong silently.
+- **Keep it to one project per cluster only if you like.** The app touches nothing outside the
+  database named in this string, so a cluster that already holds other data is fine — just point
+  this string at a database name of its own.
 
 ## Step 3 — Import the project into Vercel
 
@@ -121,7 +132,9 @@ repeated here because everything else on this page is useless without it:
    MONGODB_URI=mongodb+srv://empowerher:MyPassword123@cluster0.abcd123.mongodb.net/empowerher?retryWrites=true&w=majority
    ```
 2. In the `backend` folder: `npm run seed` → wait for `Database seeded successfully!`
-   (The script refuses to run with `NODE_ENV=production`, because it clears the collections first.)
+   (The script refuses to run with `NODE_ENV=production`, because it clears the collections first,
+   and it prints `Target database: …` before touching anything — check that name is the one you
+   meant, especially on a cluster that holds other projects.)
 3. **Put `MONGODB_URI` back** to `mongodb://localhost:27017/women-tech-mentorship`, so a later local
    seed cannot wipe the hosted database.
 

@@ -174,7 +174,11 @@ then, in the `backend` folder:
 npm run seed
 ```
 
-You should see `Database seeded successfully!` and the demo-login table. **Afterwards put
+You should see `Database seeded successfully!` and the demo-login table. Check the
+`Target database: …` line above it first: one cluster can hold several projects, and the seed
+only ever clears the database named in the connection string. (If the string has no database name,
+the script refuses to run rather than writing to MongoDB's default `test` database, which may
+already belong to something else.) **Afterwards put
 `MONGODB_URI` back** to `mongodb://localhost:27017/women-tech-mentorship`, so a later seed on
 your laptop cannot wipe the hosted database.
 

@@ -4,7 +4,11 @@ const { MONGODB_URI } = require('./env');
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(MONGODB_URI);
-    console.log(`✅ MongoDB connected: ${conn.connection.host}`);
+    // The database name is part of the log line on purpose: one cluster often
+    // holds several projects, and which database this process writes to is the
+    // difference between the demo data and someone else's.
+    console.log(`✅ MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
+    return conn;
   } catch (error) {
     console.error(`❌ MongoDB connection error: ${error.message}`);
     process.exit(1);
@@ -32,7 +36,7 @@ const connectDBOnce = async () => {
     pendingConnection = mongoose
       .connect(MONGODB_URI, { serverSelectionTimeoutMS: 8000 })
       .then((conn) => {
-        console.log(`✅ MongoDB connected: ${conn.connection.host}`);
+        console.log(`✅ MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
         return conn;
       })
       .catch((error) => {
