@@ -6,14 +6,20 @@
  * same Express app, which is untouched: the only difference is that the database
  * connection is opened once and reused (connectDBOnce) rather than per request.
  *
+ * Routing, in full, because it is the part that breaks silently:
+ *
+ *   - A file in `api/` answers its own name and nothing deeper, so `api/index.js`
+ *     serves `/api` only. A request for `/api/auth/login` would never reach it.
+ *   - `vercel.json` therefore rewrites `/api/:path*` to `/api`. Vercel passes the
+ *     function the *destination*, appending the source's named segments as query
+ *     parameters — the same rule as its own documented example, where
+ *     `/resize/:width/:height` reaches `/api/sharp?width=800&height=600`.
+ *   - So `/api/auth/login` arrives as `/api?path=auth/login`, and Express — which
+ *     already owns the whole `/api` tree — gets it back below via `restorePath`.
+ *
  * Nothing here requires a package itself — mongoose is reached through
  * backend/src/config/db.js — so the function only needs backend/node_modules,
  * which is what the install command in vercel.json puts in place.
- *
- * One function, not one per path: Vercel addresses files in `api/` by their own
- * name, and a request for a deeper path (`/api/auth/login`) only arrives here
- * because vercel.json rewrites `/api/:path*` to `/api`. Everything below that
- * prefix is routed by Express, which already owns the whole `/api` tree.
  */
 
 const app = require('../backend/src/app');
@@ -38,18 +44,65 @@ const ready = (async () => {
 // request handler below still awaits `ready` and therefore still sees the error.
 ready.catch(() => {});
 
-/**
- * Express matches the mount paths it was given (`/api/auth`, `/api/health`, …), so
- * it needs the request path with its prefix. Vercel rewrites `/api/x` to the `/api`
- * entry point and passes the original path through; if a deployment ever hands over
- * the stripped path instead, put the prefix back rather than answering every route
- * with a 404.
- */
-const withApiPrefix = (url) => {
-  const [pathname, query] = url.split('?');
-  const restored = /^\/api(\/|$)/.test(pathname) ? pathname : `/api${pathname === '/' ? '' : pathname}`;
-  return query ? `${restored}?${query}` : restored;
+const decode = (value) => {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return value;
+  }
 };
+
+const readQuery = (query) =>
+  query
+    .split('&')
+    .filter(Boolean)
+    .map((part) => {
+      const split = part.indexOf('=');
+      return [
+        decode(split === -1 ? part : part.slice(0, split)),
+        decode(split === -1 ? '' : part.slice(split + 1)),
+      ];
+    });
+
+// The keys Vercel appends a rewritten path under, plus the numbered captures a
+// pattern without names would produce. None of them is a query parameter this API
+// uses, so recognising them cannot swallow a real filter.
+const isCaptured = (key) =>
+  key === 'path' || key === 'path[]' || key === 'route' || key === 'slug' || key === 'param' || /^\d+$/.test(key);
+
+/**
+ * Gives Express the path it expects.
+ *
+ * Normally Vercel has already handed over the full original path and this returns
+ * the URL untouched. When it arrives as the rewrite destination instead, the
+ * captured segments are put back as a path and every other query parameter is
+ * carried across, so filters, pagination and `?top_n=` keep working.
+ */
+const restorePath = (url) => {
+  const mark = url.indexOf('?');
+  const pathname = mark === -1 ? url : url.slice(0, mark);
+  const query = mark === -1 ? '' : url.slice(mark + 1);
+
+  if (pathname !== '/api') return url;
+
+  const pairs = readQuery(query);
+  // An unmatched `$1` can arrive as an empty value or the literal "undefined".
+  const tail = pairs
+    .filter(([key]) => isCaptured(key))
+    .map(([, value]) => value)
+    .filter((value) => value && value !== 'undefined');
+  const kept = pairs
+    .filter(([key]) => !isCaptured(key))
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+
+  const path = tail.length ? `/api/${tail.join('/').replace(/^\/+/, '')}` : '/api';
+  return kept.length ? `${path}?${kept.join('&')}` : path;
+};
+
+// The driver's message can name hosts and the connection string, so it is kept out
+// of a public response unless a deployment asks for it (EXPOSE_DB_ERROR=1) —
+// otherwise read it in the function logs: Vercel → Deployments → Runtime Logs.
+const exposeDatabaseError = process.env.EXPOSE_DB_ERROR === '1';
 
 module.exports = async (req, res) => {
   try {
@@ -58,17 +111,18 @@ module.exports = async (req, res) => {
     // A clear answer beats a stack trace: this is almost always a wrong or
     // missing MONGODB_URI, or an Atlas IP allow-list that excludes Vercel.
     console.error('Backend initialisation failed:', err.message);
-    res.statusCode = 503;
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({
+    const body = {
       success: false,
       message: 'Database unavailable. Check MONGODB_URI and the Atlas network access list.',
-      // Enough to tell a missing variable from a rejected password, with any
-      // user:password fragment masked in case the driver echoes the URI.
-      detail: String(err.message).replace(/\/\/[^@/]*@/g, '//***@').slice(0, 200),
-    }));
+    };
+    if (exposeDatabaseError) {
+      body.detail = String(err.message).replace(/\/\/[^@/]*@/g, '//***@').slice(0, 200);
+    }
+    res.statusCode = 503;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(body));
     return;
   }
-  req.url = withApiPrefix(req.url || '/');
+  req.url = restorePath(req.url || '/api');
   return app(req, res);
 };

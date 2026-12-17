@@ -28,17 +28,19 @@ itself, run everything on the laptop with Option A (`share-link.cmd`), or host `
 Render as in DEPLOY.md and set `ML_SERVICE_URL` on Vercel to that address.
 
 Vercel also reads `vercel.json` from the repository: it installs `backend` and `frontend`
-dependencies (`installCommand`), builds the frontend (`buildCommand`, output `frontend/dist`), routes
-`/api/*` to the function and sends every other path to the React app. The `functions` entry gives
-that handler its own install command and 30-second limit, because a function in the `api/` folder
-installs its dependencies separately from the build. All of that lives in the repository, which is
-why the settings below need no manual work.
+dependencies (`installCommand`), builds the frontend (`buildCommand`, output `frontend/dist`), and sends
+every non-API path to the React app. The `functions` entry gives the handler its own install command
+and 30-second limit, because a function in the `api/` folder installs its dependencies separately from
+the build. All of that lives in the repository, which is why the settings below need no manual work.
 
-One detail worth knowing, because it decides whether anything works: a file in `api/` answers its own
-name and nothing deeper, so a request for `/api/auth/login` would never reach it. The `rewrites` entry
-`"/api/:path*" → "/api"` sends every path under `/api` to that one function, and Express — which
-already owns the whole `/api` tree — routes it from there. That is Vercel's own recommended shape for
-an Express app: many routes, one function.
+One detail decides whether anything works, so it is worth repeating: a file in `api/` answers its own
+name and nothing deeper. `api/index.js` therefore serves `/api` and only `/api` — on its own it does
+**not** see `/api/auth/login`, and that request 404s before your code runs. The `rewrites` entry
+`{"source": "/api/:path*", "destination": "/api"}` is what carries every path under `/api` to that
+one function, and `api/index.js` puts the captured path back before handing the request to Express
+(Vercel passes the destination and appends the segments as `?path=...`). Remove that rewrite and login,
+bookings, messages and the wallet all stop working — which is exactly the shape this project was in
+on its first deployment.
 
 The root `package.json` holds nothing but `"engines": { "node": "24.x" }` on purpose — the real
 manifests are `backend/package.json` and `frontend/package.json`. Its only job is to pin the Node.js
@@ -130,11 +132,15 @@ https://<your-project>.vercel.app/api/health          ->  {"success":true,... "S
 https://<your-project>.vercel.app                     ->  the home page
 ```
 
-A `503` with `"Database unavailable"` means the function ran but could not reach MongoDB. The
-response carries a `detail` field: `SSL alert number 80` or `IP that isn't whitelisted` means Atlas is
-refusing this IP (Step 2 item 4), while a message about `openUri()`/`MONGODB_URI` means the variable
-never arrived — set it under **Settings → Environment Variables** and hit **Redeploy**, since a changed
-variable only reaches deployments made after it.
+A `503` with `"Database unavailable"` means the function ran but could not reach MongoDB. The reason
+is logged by the function: **Deployments → the deployment → Logs**. `SSL alert number 80` or `IP that
+isn't whitelisted` means Atlas is refusing this IP (Step 2 item 4); a message about `openUri()` or
+`MONGODB_URI` means the variable never arrived — set it under **Settings → Environment Variables** and
+hit **Redeploy**, since a changed variable only reaches deployments made after it.
+
+The response body stays deliberately short and names no hosts. To see the driver's message in the
+browser while debugging, set `EXPOSE_DB_ERROR=1` as an environment variable and redeploy; leave it
+unset afterwards.
 
 ## Step 5 — Put the demo data in the database
 
@@ -175,7 +181,7 @@ Edit, commit, push. Vercel rebuilds automatically and the link stays the same. T
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `503`, `"Database unavailable"` | Read the `detail` field. `SSL alert number 80` / `IP that isn't whitelisted` = Atlas **Network Access** does not include `0.0.0.0/0` (and this affects your laptop too, not just Vercel). A message about `openUri`/`MONGODB_URI` = the variable is missing in **Settings → Environment Variables**; add it, then **Redeploy**. |
+| `503`, `"Database unavailable"` | Read the function log (**Deployments → the deployment → Logs**). `SSL alert number 80` / `IP that isn't whitelisted` = Atlas **Network Access** does not include `0.0.0.0/0` (this affects your laptop too, not just Vercel). A message about `openUri`/`MONGODB_URI` = the variable is missing in **Settings → Environment Variables**; add it, then **Redeploy**. |
 | Login fails but `/api/health` is fine | The demo accounts are missing: run Step 5 against the same database. |
 | Every `/api/...` path answers `404 The page could not be found` (plain text, not JSON) | The rewrite from `/api/:path*` to `/api` is missing, so Vercel never hands the request to the function. Keep the `rewrites` entry in `vercel.json` and push. |
 | Login says "invalid email or password" | The database has no demo accounts — Step 5 has not run against *this* database. |
@@ -206,9 +212,10 @@ per request, and this demo sees far too few to matter.
 
 | File | What it does |
 | --- | --- |
-| `vercel.json` | install/build commands, static output, `/api/*` → function, SPA rewrite |
+| `vercel.json` | install/build commands, static output, the `/api/:path*` → `/api` rewrite that reaches the function, and the SPA fallback |
 | `package.json` (root) | pins the Node.js version Vercel builds and runs with |
-| `api/index.js` | the only Vercel-specific code: one Express app, one database connection, for every `/api` path |
+| `api/index.js` | the only Vercel-specific code: rebuilds the path from the rewrite, one Express app, one database connection |
+| `backend/tests/vercelHandler.test.js` | the regression test for that rewrite, in both path shapes |
 | `backend/src/config/db.js` | `connectDB` for a long-lived process, `connectDBOnce` for functions |
 | `backend/src/config/env.js` | reads the environment variables, allows the host's own hostname |
 | `frontend/src/utils/constants.js` | a production build calls `/api` on its own origin |
