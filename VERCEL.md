@@ -132,15 +132,19 @@ https://<your-project>.vercel.app/api/health          ->  {"success":true,... "S
 https://<your-project>.vercel.app                     ->  the home page
 ```
 
-A `503` with `"Database unavailable"` means the function ran but could not reach MongoDB. The reason
-is logged by the function: **Deployments → the deployment → Logs**. `SSL alert number 80` or `IP that
-isn't whitelisted` means Atlas is refusing this IP (Step 2 item 4); a message about `openUri()` or
-`MONGODB_URI` means the variable never arrived — set it under **Settings → Environment Variables** and
-hit **Redeploy**, since a changed variable only reaches deployments made after it.
+A `503` means the function ran but could not reach MongoDB, and the response says which of the two
+causes applies:
 
-The response body stays deliberately short and names no hosts. To see the driver's message in the
-browser while debugging, set `EXPOSE_DB_ERROR=1` as an environment variable and redeploy; leave it
-unset afterwards.
+- `Database is not configured: add MONGODB_URI…` — the variable is not on this deployment. Add it
+  under **Settings → Environment Variables** (Production ticked), then **Redeploy** — a variable only
+  reaches deployments made after it.
+- `Database unreachable: … Network Access …` — the variable is there and the connection was refused.
+  Atlas is not allowing this IP: **Network Access → 0.0.0.0/0** (Step 2 item 4).
+
+The function tries the connection again on every request until it succeeds, so a fix takes effect on
+the next reload — no redeploy or waiting for a cold start. The driver's own message is in the logs
+(**Deployments → the deployment → Logs**), and `EXPOSE_DB_ERROR=1` as an environment variable puts a
+masked version in the response while debugging; leave it unset afterwards.
 
 ## Step 5 — Put the demo data in the database
 
@@ -181,7 +185,8 @@ Edit, commit, push. Vercel rebuilds automatically and the link stays the same. T
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `503`, `"Database unavailable"` | Read the function log (**Deployments → the deployment → Logs**). `SSL alert number 80` / `IP that isn't whitelisted` = Atlas **Network Access** does not include `0.0.0.0/0` (this affects your laptop too, not just Vercel). A message about `openUri`/`MONGODB_URI` = the variable is missing in **Settings → Environment Variables**; add it, then **Redeploy**. |
+| `503`, `Database is not configured…` | `MONGODB_URI` is not on the deployment: **Settings → Environment Variables**, Production ticked, then **Redeploy**. |
+| `503`, `Database unreachable…` | Atlas **Network Access** does not include `0.0.0.0/0` (this affects your laptop too, not just Vercel), or the password in `MONGODB_URI` is wrong. Fix it and reload — the function retries on the next request. |
 | Login fails but `/api/health` is fine | The demo accounts are missing: run Step 5 against the same database. |
 | Every `/api/...` path answers `404 The page could not be found` (plain text, not JSON) | The rewrite from `/api/:path*` to `/api` is missing, so Vercel never hands the request to the function. Keep the `rewrites` entry in `vercel.json` and push. |
 | Login says "invalid email or password" | The database has no demo accounts — Step 5 has not run against *this* database. |
@@ -216,6 +221,7 @@ per request, and this demo sees far too few to matter.
 | `package.json` (root) | pins the Node.js version Vercel builds and runs with |
 | `api/index.js` | the only Vercel-specific code: rebuilds the path from the rewrite, one Express app, one database connection |
 | `backend/tests/vercelHandler.test.js` | the regression test for that rewrite, in both path shapes |
+| `backend/tests/vercelHandlerRetry.test.js` | proves a failed database attempt is retried on the next request |
 | `backend/src/config/db.js` | `connectDB` for a long-lived process, `connectDBOnce` for functions |
 | `backend/src/config/env.js` | reads the environment variables, allows the host's own hostname |
 | `frontend/src/utils/constants.js` | a production build calls `/api` on its own origin |
