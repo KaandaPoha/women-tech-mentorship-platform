@@ -26,23 +26,37 @@ const app = require('../backend/src/app');
 const { connectDBOnce } = require('../backend/src/config/db');
 const { syncSampleMentors } = require('../backend/src/seed/syncSampleMentors');
 
-const ready = (async () => {
-  await connectDBOnce();
-  try {
-    // Keeps the recommender corpus in step with the repository: the 55 sample
-    // mentors appear on an empty database without anyone running the seed script.
-    // Harmless when the collection already matches, and skipped (with a warning)
-    // if the data file is not part of the function bundle.
-    await syncSampleMentors({ log: false });
-  } catch (err) {
-    console.warn('Sample mentor sync skipped:', err.message);
-  }
-})();
+/**
+ * Opens the connection and tops up the sample mentors, once per instance.
+ *
+ * It is a function rather than a promise created at module load on purpose: a
+ * deployment that starts while Atlas is refusing its IP must not stay broken for
+ * as long as the instance lives. If the attempt fails, the next request tries
+ * again — the fix (an allow-list entry, a corrected variable) takes effect on the
+ * next page load instead of after the instance happens to be recycled.
+ */
+let ready = null;
 
-// Marks the rejection as handled, so a failed first connection can never surface
-// as an unhandled rejection on an instance that has not been called yet. The
-// request handler below still awaits `ready` and therefore still sees the error.
-ready.catch(() => {});
+const ensureReady = () => {
+  if (!ready) {
+    ready = (async () => {
+      await connectDBOnce();
+      try {
+        // Keeps the recommender corpus in step with the repository: the 55 sample
+        // mentors appear on an empty database without anyone running the seed script.
+        // Harmless when the collection already matches, and skipped (with a warning)
+        // if the data file is not part of the function bundle.
+        await syncSampleMentors({ log: false });
+      } catch (err) {
+        console.warn('Sample mentor sync skipped:', err.message);
+      }
+    })().catch((err) => {
+      ready = null;
+      throw err;
+    });
+  }
+  return ready;
+};
 
 const decode = (value) => {
   try {
@@ -104,16 +118,26 @@ const restorePath = (url) => {
 // otherwise read it in the function logs: Vercel → Deployments → Runtime Logs.
 const exposeDatabaseError = process.env.EXPOSE_DB_ERROR === '1';
 
+// A 503 has two causes, and the person reading it is usually the one who can fix
+// it, so say which one applies. On Vercel with no MONGODB_URI at all there is no
+// point blaming the network; everywhere else the connection exists and was refused.
+const databaseUnavailableMessage = () => {
+  if (process.env.VERCEL && !process.env.MONGODB_URI) {
+    return 'Database is not configured: add MONGODB_URI in Vercel → Settings → Environment Variables, then redeploy.';
+  }
+  return 'Database unreachable: in MongoDB Atlas → Network Access allow access from anywhere (0.0.0.0/0), and check the password in MONGODB_URI.';
+};
+
 module.exports = async (req, res) => {
   try {
-    await ready;
+    await ensureReady();
   } catch (err) {
     // A clear answer beats a stack trace: this is almost always a wrong or
     // missing MONGODB_URI, or an Atlas IP allow-list that excludes Vercel.
     console.error('Backend initialisation failed:', err.message);
     const body = {
       success: false,
-      message: 'Database unavailable. Check MONGODB_URI and the Atlas network access list.',
+      message: databaseUnavailableMessage(),
     };
     if (exposeDatabaseError) {
       body.detail = String(err.message).replace(/\/\/[^@/]*@/g, '//***@').slice(0, 200);
