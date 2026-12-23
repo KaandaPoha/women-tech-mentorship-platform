@@ -84,6 +84,15 @@ const login = asyncHandler(async (req, res) => {
     return ApiResponse.error(res, 'Invalid credentials', 401);
   }
 
+  // An account whose hash was made at an older cost would keep paying it on every
+  // login. The plain password is only in hand here, so this is the one moment it can
+  // be rewritten without asking the user for anything. A failed save must not block
+  // a login that has already been authenticated.
+  if (user.needsPasswordRehash()) {
+    user.password = password;
+    await user.save().catch((err) => console.warn('Password rehash skipped:', err.message));
+  }
+
   const token = generateToken(user._id);
 
   return ApiResponse.success(

@@ -51,6 +51,16 @@ const syncSampleMentors = async ({ log = false } = {}) => {
   const raw = fs.readFileSync(samplePath, 'utf-8');
   const sampleMentors = JSON.parse(raw);
 
+  // The loop below asks the database once per sample mentor, and on a serverless
+  // host each of those is a round trip. Once the corpus is complete there is
+  // nothing to do, so answer with one count and return: a cold start costs two
+  // queries instead of a hundred and eleven.
+  const alreadySynced = await MentorProfile.countDocuments({ sampleMentorId: { $exists: true } });
+  if (alreadySynced >= sampleMentors.length) {
+    if (log) console.log(`✅ Sample mentors already present (${alreadySynced} of ${sampleMentors.length})`);
+    return { created: 0, skipped: alreadySynced, totalSamples: sampleMentors.length };
+  }
+
   let created = 0;
   let skipped = 0;
 
